@@ -1,8 +1,7 @@
-
 The security settings were quite a challenge for me.
 
 The account specific security settings are found under the account icon in the upper right corner:
-In the SSH and GPG keys page I can import a public SSH key, that I have to generate in my local git environment.generate a ssh-key. The new key requires a passphrase that is asked for every time, you try to connect with github.
+In the SSH and GPG keys page I can import a public SSH key, that I have to generate in my local git environment. The new key requires a passphrase that is asked for every time, you try to connect with github.
 
 [This page](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent) describes how to generate a ssh-key on your local machine
 
@@ -15,13 +14,12 @@ So far the basics just to interact with githup for coding.
 The next time I had to do with settings were when I tried to build an image on ghcr.io.
 This page has a good description of how to publish an image:
 https://dsri.maastrichtuniversity.nl/docs/guide-publish-image/#publish-to-github-container-registry
+For this task you have to generate a personal access token on (https://github.com/settings/tokens/new) in [Settings](https://github.com/settings/profile) [Developer Settings](https://github.com/settings/apps)
+Here you are as well in the account settings, this time in the lowest sub menu.
 
-The settings, that are meant with the sentence "Create a Personal Access Token for GitHub packages at https://github.com/settings/tokens/new" are in the project menu on the very right. These tokens are just to authorize people or workflows to do a certain task.
+The settings, you need for the github intern build workflow is in the project menu on the very right. These tokens are just to authorize people or workflows to do a certain task.
 They are called secrets. The needed next page is called "secrets and variables" and then "Actions" in the left side menu.
-On that page you select the area for "Repository secrets".
-Then the following rights have to be granted to that token:
-    write:packages: publish container images to GitHub Container Registry
-    delete:packages: delete specified versions of private or public container images from GitHub Container Registry
+On that page you select the area for "Repository secrets". You have to give a name and the token as secret value. You then can refer to this name in the build-template for the github workflow.
 
 
 
