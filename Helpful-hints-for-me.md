@@ -21,6 +21,8 @@ The settings, you need for the github intern build workflow is in the project me
 They are called secrets. The needed next page is called "secrets and variables" and then "Actions" in the left side menu.
 On that page you select the area for "Repository secrets". You have to give a name and the token as secret value. You then can refer to this name in the build-template for the github workflow.
 
+16. Aug 2026:
+I have changed the from line in the Dockerfile from alpine:latest to alpine:3.24 to be able to configure the update worklow. My suggestion is, that I receive automated Pull Requests if alpine releases an update to its docker image.
 
 
 
