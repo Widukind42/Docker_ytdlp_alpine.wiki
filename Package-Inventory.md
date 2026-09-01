@@ -5,9 +5,14 @@ Now that I’ve successfully created an image based on Alpine Linux and one base
 
 First, I summarized the sequence of commands I want to use to retrieve the information I need from the containers in the script [`show-container-releases.sh`](https://github.com/Widukind42/Docker_ytdlp_alpine/blob/main/.github/scripts/show-container-releases.sh).
 The Bash script I use to create or update the [`PackageInventory.md`](https://github.com/Widukind42/Docker_ytdlp_alpine/blob/main/PackageInventory.md) file is [`update-inventory.yml`](https://github.com/Widukind42/Docker_ytdlp_alpine/blob/main/.github/workflows/update-inventory.yml).
-Figuring out the correct paths within the container environment was a matter of trial and error. Unfortunately, I didn't use the log files propperly or were to impatient. Most of the time, I could only saw that a run had aborted and the corresponding error code. At least I was able to determine at which step the abort occurred. Since the first step abort not, I was already certain that I could use Podman as the container environment. The rest speaks for itself.
+Figuring out the correct paths within the container environment was a matter of trial and error. Unfortunately, I didn't use the log files properly or were to impatient. Most of the time, I could only saw that a run had aborted and the corresponding error code. At least I was able to determine at which step the abort occurred. Since the first step abort not, I was already certain that I could use Podman as the container environment. The rest speaks for itself.
 
 Today I see the output in the log file that I missed yesterday. I'm going to try to figure out how much patience I'll need to muster until the log files are ready for me.
+
+Finally, I realized that the order of the two tasks must be clearly defined for a push: first generate the image, then write "PackageInventory.md". 
+
+That's why I integrated the steps for generating "PackageInventory.md" (workflow "update-inventory.yml") into the job for generating the "docker-image.yml" image—or rather, appended them to the end. I assume that the process will be aborted if a step fails. That's what I read somewhere. Therefore, I didn't define any additional conditions in the job.
+
  *** Translated with www.DeepL.com/Translator (free version) ***
 
 
