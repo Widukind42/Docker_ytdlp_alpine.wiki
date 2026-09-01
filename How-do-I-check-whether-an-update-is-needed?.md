@@ -1,4 +1,6 @@
-tbd
+The Dockerfile stored in the Widukind42/Docker_ytdlp_alpine repository uses various ‘ingredients’ from other projects. It is therefore necessary to monitor the individual ingredients in order to determine whether it would be advisable to rebuild the image generated from the Dockerfile.
+
+
 
 ```
 #!/bin/bash
