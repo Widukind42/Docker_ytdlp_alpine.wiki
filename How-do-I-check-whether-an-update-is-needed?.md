@@ -122,6 +122,8 @@ Optionen:
           ytdlpalpine.json
           ytdlpdebian.json
           ytdlp.json
+          ytdlp_ejs.json
+          curl_cffi.json
           alpine.json
           python.json
           deno.json
