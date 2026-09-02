@@ -1,6 +1,9 @@
-The Dockerfile stored in the Widukind42/Docker_ytdlp_alpine repository uses various ‘ingredients’ from other projects. It is therefore necessary to monitor the individual ingredients in order to determine whether it would be advisable to rebuild the image generated from the Dockerfile. Since I haven't found an easy way to automatically generate this information from the repository—for example, using a workflow—I decided to collect and analyze this information using a local Bash script. In the process, I discovered that GitHub and Docker.io provide some information in the form of JSON files. Querying these JSON files seems to me to be the easiest way. I hope I've identified the right information for my needs. Hopefully, I'll figure that out over time. I'm downloading the files to my computer first so I can "play around" with the information without having to retrieve the same data every time.
+Last updated: September 2, 2026
 
+# Motivation
+The Dockerfile stored in the Widukind42/Docker_ytdlp_alpine repository uses various ‘ingredients’ from other projects. It is therefore necessary to monitor the individual ingredients in order to determine whether it would be advisable to rebuild the image generated from the Dockerfile. Since I haven't found an easy way to automatically generate this information from the repository—for example, using a workflow—I decided to collect and analyze this information using a local Bash script. In the process, I discovered that GitHub and Docker Hub provide some information in the form of JSON files. Querying these JSON files seems to me to be the easiest way. I hope I've identified the right information for my needs. Hopefully, I'll figure that out over time. I'm downloading the files to my computer first so I can "play around" with the information without having to retrieve the same data every time.
 
+# My Bash Script
 
 ```
 #!/bin/bash
@@ -24,7 +27,8 @@ ALPINE_REPOSITORY_URL="https://hub.docker.com/v2/repositories/library/alpine/tag
 PYTHON_ON_DEBIAN_REPOSITORY_URL="https://hub.docker.com/v2/repositories/library/python/tags?page=1&page_size=100"
 DENO_ON_DEBIAN_REPOSITORY_URL="https://hub.docker.com/v2/repositories/denoland/deno/tags?page=1&page_size=100"
 FFMPEG_ON_DEBIAN_REPOSITORY_URL="https://hub.docker.com/v2/repositories/mwader/static-ffmpeg/tags?page=1&page_size=100"
-CURL_CFFI_REPOSITORY_URL="https://api.github.com/repos/lexiforest/curl_cffi"
+CURL_CFFI_REPOSITORY_URL="https://pypi.org/pypi/curl-cffi/json"
+YTDLP_EJS_REPOSITORY_URL="https://pypi.org/pypi/yt-dlp-ejs/json"
 
 #JSON-Ausgabedateien
 AUSGABEVERZEICHNIS="./json_Dateien/"
@@ -36,6 +40,7 @@ PYTHON_ON_DEBIAN_JSON="python.json"
 DENO_ON_DEBIAN_JSON="deno.json"
 FFMPEG_ON_DEBIAN_JSON="ffmpeg.json"
 CURL_CFFI_JSON="curl_cffi.json"
+YTDLP_EJS_JSON="ytdlp_ejs.json"
 
 # Variablen zur Weiterverarbeitung
 WIDUKINDALPINE_DATESTRING=""
@@ -46,6 +51,10 @@ YTDLP_DATESTRING=""
 declare YTDLP_TIMESTAMP
 CURL_CFFI_DATESTRING=""
 declare CURL_CFFI_TIMESTAMP
+YTDLP_EJS_DATESTRING=""
+declare YTDLP_EJS_TIMESTAMP
+YTDLP_EJS_VERSION=""
+CURL_CFFI_VERSION=""
 
 
 #YQ-Parameter-String
@@ -62,7 +71,10 @@ YTDLP_YQPARAMETERSTRING='.tag_name
                         | @tsv
                         '
 #curl_cffi  Projekt
-CURL_CFFI_YQPARAMETERSTRING='.pushed_at
+CURL_CFFI_YQPARAMETERSTRING=' [.info.version, (.releases[.info.version][0] | .upload_time_iso_8601)]
+                            | @tsv
+                            '
+YTDLP_EJS_YQPARAMETERSTRING=' [.info.version, (.releases[.info.version][0] | .upload_time_iso_8601)]
                             | @tsv
                             '
 
@@ -156,6 +168,7 @@ function f_download_json_Dateien {
     "${CURLBEFEHLARRAY[@]}" "$DENO_ON_DEBIAN_REPOSITORY_URL" -o "$AUSGABEVERZEICHNIS$DENO_ON_DEBIAN_JSON"
     "${CURLBEFEHLARRAY[@]}" "$FFMPEG_ON_DEBIAN_REPOSITORY_URL" -o "$AUSGABEVERZEICHNIS$FFMPEG_ON_DEBIAN_JSON"
     "${CURLBEFEHLARRAY[@]}" "$CURL_CFFI_REPOSITORY_URL" -o "$AUSGABEVERZEICHNIS$CURL_CFFI_JSON"
+    "${CURLBEFEHLARRAY[@]}" "$YTDLP_EJS_REPOSITORY_URL" -o "$AUSGABEVERZEICHNIS$YTDLP_EJS_JSON"
 }
 
 function f_yq_test {
@@ -174,6 +187,8 @@ function f_yq_ausgabe_on_screen {
         [$DENO_ON_DEBIAN_JSON]="$DENO_YQPARAMETERSTRING"
         [$FFMPEG_ON_DEBIAN_JSON]="$FFMPEG_YQPARAMETERSTRING"
         [$YTDLP_JSON]="$YTDLP_YQPARAMETERSTRING"
+        [$YTDLP_EJS_JSON]="$YTDLP_EJS_YQPARAMETERSTRING"
+        [$CURL_CFFI_JSON]="$CURL_CFFI_YQPARAMETERSTRING"
         [$WIDUKINDALPINE_JSON]="$WIDUKINDALPINE_YQPARAMETERSTRING"
         [$WIDUKINDDEBIAN_JSON]="$WIDUKINDDEBIAN_YQPARAMETERSTRING"
         )
@@ -198,15 +213,47 @@ function f_json_timestamps_einlesen {
     WIDUKINDDEBIAN_TIMESTAMP="$(date -u -d "$WIDUKINDDEBIAN_DATESTRING" +%s)"
     YTDLP_DATESTRING="$(f_yq_test "$YTDLP_YQPARAMETERSTRING" "$AUSGABEVERZEICHNIS$YTDLP_JSON")"
     YTDLP_TIMESTAMP="$(date -u -d "${YTDLP_DATESTRING//./-}" +%s)"
-    CURL_CFFI_DATESTRING="$(f_yq_test "$CURL_CFFI_YQPARAMETERSTRING" "$AUSGABEVERZEICHNIS$CURL_CFFI_JSON")"
+}
+
+function f_json_version_und_timestamps_einlesen {
+    IFS=$'\t' read -r YTDLP_EJS_VERSION YTDLP_EJS_DATESTRING < <(
+       f_yq_test "$YTDLP_EJS_YQPARAMETERSTRING" "$AUSGABEVERZEICHNIS$YTDLP_EJS_JSON"
+    )
+    YTDLP_EJS_TIMESTAMP="$(date -u -d "$YTDLP_EJS_DATESTRING" +%s)"
+    IFS=$'\t' read -r CURL_CFFI_VERSION CURL_CFFI_DATESTRING < <(
+       f_yq_test "$CURL_CFFI_YQPARAMETERSTRING" "$AUSGABEVERZEICHNIS$CURL_CFFI_JSON"
+    )
     CURL_CFFI_TIMESTAMP="$(date -u -d "$CURL_CFFI_DATESTRING" +%s)"
+
 }
 function f_timestamp_vergleichswerte_ausgeben {
-    printf "\n Widukind42 Docker_ytdlp_alpine Datum: %s : %d" "$WIDUKINDALPINE_DATESTRING"  "$WIDUKINDALPINE_TIMESTAMP"
-    printf "\n Widukind42 Docker_ytdlp_debian Datum: %s : %d" "$WIDUKINDDEBIAN_DATESTRING"  "$WIDUKINDDEBIAN_TIMESTAMP"
-    printf "\n yt-dlp  Projekt                Datum: %s _________ : %d" "$YTDLP_DATESTRING"  "$YTDLP_TIMESTAMP"
-    printf "\n curl_cffí Project              Datum: %s : %d" "$CURL_CFFI_DATESTRING"  "$CURL_CFFI_TIMESTAMP"
-    printf "\n"
+   printf "\n%-32s Datum: %-29s : %d\n" \
+    "Widukind42 Docker_ytdlp_alpine" \
+    "$WIDUKINDALPINE_DATESTRING" \
+    "$WIDUKINDALPINE_TIMESTAMP"
+
+printf "%-32s Datum: %-29s : %d\n" \
+    "Widukind42 Docker_ytdlp_debian" \
+    "$WIDUKINDDEBIAN_DATESTRING" \
+    "$WIDUKINDDEBIAN_TIMESTAMP"
+
+printf "%-32s Datum: %-29s : %d\n" \
+    "yt-dlp Projekt" \
+    "$YTDLP_DATESTRING" \
+    "$YTDLP_TIMESTAMP"
+
+printf "%-32s Datum: %-29s : %d\n" \
+    "yt-dlp-ejs Version $YTDLP_EJS_VERSION" \
+    "$YTDLP_EJS_DATESTRING" \
+    "$YTDLP_EJS_TIMESTAMP"
+
+printf "%-32s Datum: %-29s : %d\n" \
+    "curl_cffi Version $CURL_CFFI_VERSION" \
+    "$CURL_CFFI_DATESTRING" \
+    "$CURL_CFFI_TIMESTAMP"
+
+printf "\n"
+
 }
 
 function f_print_date_status {
@@ -232,7 +279,7 @@ function f_print_date_status {
 }
 
 function f_verarbeiten_json_infos {
-    printf "\n Alpine Image\n"
+    printf "\n Alpine Images\n"
     f_yq_test "$ALPINE_YQPARAMETERSTRING" "$AUSGABEVERZEICHNIS$ALPINE_JSON" |
         while IFS=$'\t' read -r name last_updated; do
             f_print_date_status \
@@ -241,7 +288,7 @@ function f_verarbeiten_json_infos {
              "$WIDUKINDALPINE_TIMESTAMP"
          done
 
-    printf "\n Python on Debian Image\n"
+    printf "\n Python on Debian slim-trixie Images \n"
     f_yq_test "$PYTHON_YQPARAMETERSTRING" "$AUSGABEVERZEICHNIS$PYTHON_ON_DEBIAN_JSON" |
         while IFS=$'\t' read -r name last_updated; do
             f_print_date_status \
@@ -250,7 +297,7 @@ function f_verarbeiten_json_infos {
              "$WIDUKINDDEBIAN_TIMESTAMP"
          done
 
-    printf "\n Deno on Debian Image\n"
+    printf "\n Deno on Debian Images\n"
     f_yq_test "$DENO_YQPARAMETERSTRING" "$AUSGABEVERZEICHNIS$DENO_ON_DEBIAN_JSON" |
         while IFS=$'\t' read -r name last_updated; do
             f_print_date_status \
@@ -259,7 +306,7 @@ function f_verarbeiten_json_infos {
              "$WIDUKINDDEBIAN_TIMESTAMP"
          done
 
-    printf "\n ffmpeg/ffprobe on Debian Image\n"
+    printf "\n ffmpeg/ffprobe on Debian Images\n"
     f_yq_test "$FFMPEG_YQPARAMETERSTRING" "$AUSGABEVERZEICHNIS$FFMPEG_ON_DEBIAN_JSON" |
         while IFS=$'\t' read -r name last_updated; do
             f_print_date_status \
@@ -278,6 +325,10 @@ function f_pruefen_widukind_aktualität {
     if [ "$YTDLP_TIMESTAMP" -gt "$infozeitstempel" ]; then
        FLAG_ACTIOPN_MERKER=true
        printf "\n Achtung! %s hat nicht die neueste yt-dlp Version\n" "$Infostring"
+    fi
+    if [ "$YTDLP_EJS_TIMESTAMP" -gt "$infozeitstempel" ]; then
+       FLAG_ACTIOPN_MERKER=true
+       printf "\n Achtung! %s hat nicht die neueste yt-dlp-ejs Version\n" "$Infostring"
     fi
     if [ "$CURL_CFFI_TIMESTAMP" -gt "$infozeitstempel" ]; then
        FLAG_ACTIOPN_MERKER=true
@@ -316,6 +367,7 @@ function f_json_auswertung_Hauptschleife {
         f_yq_ausgabe_on_screen
     fi
     f_json_timestamps_einlesen
+    f_json_version_und_timestamps_einlesen
     f_timestamp_vergleichswerte_ausgeben
     f_verarbeiten_json_infos
     f_pruefen_widukind_aktualität "Docker_ytdlp_alpine" "$WIDUKINDALPINE_TIMESTAMP"
@@ -328,6 +380,7 @@ function f_json_auswertung_Hauptschleife {
 }
 
 f_json_auswertung_Hauptschleife "$@"
+
 
 ```
 I call it `json_auswerten.sh`
